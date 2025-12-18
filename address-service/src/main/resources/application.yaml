@@ -1,0 +1,19 @@
+# Local: src/main/resources/application.yml
+spring:
+  application:
+    name: address-service # Isi naam se wo Git mein file dhoondega
+  config:
+    import: "optional:configserver:http://localhost:8888" # Modern way (Boot 2.4+)
+  cloud:
+    config:
+      uri: http://localhost:8888 # Legacy way (Backup)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Make sure port is 8180 (Where Keycloak is running)
+          issuer-uri: http://localhost:8180/realms/university-realm
+
+
+server:
+  port: 8082
