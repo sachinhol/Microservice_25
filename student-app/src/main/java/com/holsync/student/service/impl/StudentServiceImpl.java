@@ -31,7 +31,7 @@ public class StudentServiceImpl implements StudentService {
     CommonService commonService;
 
     @Autowired
-    KafkaTemplate<String,StudentPlacedEvent> kafkaTemplate;
+    KafkaTemplate<String,String> kafkaTemplate;
 
 
     @Override
@@ -67,7 +67,7 @@ public class StudentServiceImpl implements StudentService {
 
         try{
             StudentPlacedEvent studentPlacedEvent = new StudentPlacedEvent(savedStudent.getId(),savedStudent.getEmail());
-            kafkaTemplate.send("notification-topic",studentPlacedEvent);
+            kafkaTemplate.send("notification-topic","student saved "+ savedStudent.getFirstName());
 
             logger.info("Msg send to kafka : {}",studentPlacedEvent.getEmail());
         }catch (Exception e){

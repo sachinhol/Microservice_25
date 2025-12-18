@@ -7,7 +7,7 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
-      group-id: notification-group-v5 # Kafka ko batana padta hai hum kaun hain
+      group-id: notification-group-v6 # Kafka ko batana padta hai hum kaun hain
       auto-offset-reset: earliest # Agar naya consumer aaye, toh purane messages bhi padhe
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer

@@ -1,7 +1,5 @@
 package com.holsync.notification.service;
 
-import com.holsync.notification.event.StudentPlacedEvent;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -12,16 +10,21 @@ public class NotificationListener {
 
     Logger logger = LoggerFactory.getLogger(NotificationListener.class);
 
-    // 👇 Constructor add karo check karne ke liye
     public NotificationListener() {
         System.out.println("=============================================");
         System.out.println("🚨 NOTIFICATION LISTENER BEAN CREATED! 🚨");
     }
 
-    @KafkaListener(topics = "notification-topic", groupId = "notification-group-v5")
-    public void handleNotification(ConsumerRecord<String,String> studentPlacedEvent){
-        logger.info("-----------------------------------------");
-        logger.info("Notification Received");
-        logger.info("Student Id : {} and Student email : {}",studentPlacedEvent);
+    // 👇 Maine parameter ko 'ConsumerRecord' se badal kar simple 'String' kar diya hai
+    @KafkaListener(topics = "notification-topic", groupId = "notification-group-v6")
+    public void handleNotification(String message) {
+
+        // Console mein Red/Blue color mein print hoga
+        System.out.println("🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥");
+        System.out.println("MESSAGE RECEIVED FROM KAFKA: " + message);
+        System.out.println("🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥");
+
+        // Logger bhi fix kar diya
+        logger.info("Notification Received with payload: {}", message);
     }
 }
