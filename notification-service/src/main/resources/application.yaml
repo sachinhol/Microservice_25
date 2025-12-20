@@ -1,21 +1,20 @@
 server:
-  port: 8085
+  port: 0
 
 spring:
   application:
     name: notification-service
+  config:
+    import: "optional:configserver:http://localhost:8888" # Modern way (Boot 2.4+)
+  cloud:
+    config:
+      uri: http://localhost:8888 # Legacy way (Backup)
+
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
-      group-id: notification-group-v6 # Kafka ko batana padta hai hum kaun hain
-      auto-offset-reset: earliest # Agar naya consumer aaye, toh purane messages bhi padhe
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       properties:
-        spring.json.trusted.packages: "*" # Security check bypass (Kisi bhi package ka JSON aane do)
-        spring.json.use.type.headers: false
-#  config:
-#    import: "optional:configserver:http://localhost:8888" # Modern way (Boot 2.4+)
-#  cloud:
-#    config:
-#      uri: http://localhost:8888 # Legacy way (Backup)
+        max.poll.interval.ms: 10000
+
+
+group-id: student-added-events

@@ -12,7 +12,5 @@ import lombok.ToString;
 public class StudentResponse {
     private Integer studentId;
     private String firstName;
-    private long addressId;
-    private String street;
-    private String city;
+    private AddressResponse addressResponse;
 }

@@ -13,11 +13,24 @@ import com.holsync.student.response.StudentResponse;
 import com.holsync.student.service.StudentService;
 import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.backoff.FixedBackOff;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 public class StudentServiceImpl implements StudentService {
@@ -31,15 +44,64 @@ public class StudentServiceImpl implements StudentService {
     CommonService commonService;
 
     @Autowired
-    KafkaTemplate<String,String> kafkaTemplate;
+    KafkaTemplate kafkaTemplate;
 
 
+    @Transactional
     @Override
     public StudentResponse createStudent(StudentRequest studentRequest) {
         logger.info("Create Student initiated");
+        AddressResponse addressResponse = getAddressResponse(studentRequest);
+        logger.info("Recieved address response : {}" , addressResponse);
+        return getStudentResponse(studentRequest, addressResponse);
+    }
 
-        AddressRequest addressRequest = new AddressRequest(studentRequest.getStreet(),studentRequest.getCity());
 
+    @Transactional
+    private StudentResponse getStudentResponse(StudentRequest studentRequest, AddressResponse addressResponse) {
+        //Save student
+        Student savedStudent = getSavedStudent(studentRequest, addressResponse);
+
+        sendMessageToKafka(savedStudent);
+
+        return createStudentResp(addressResponse, savedStudent);
+    }
+
+    private static StudentResponse createStudentResp(AddressResponse addressResponse, Student savedStudent) {
+        StudentResponse studentResponse = new StudentResponse();
+        studentResponse.setStudentId(savedStudent.getId());
+        studentResponse.setFirstName(savedStudent.getFirstName());
+        studentResponse.setAddressResponse(addressResponse);
+        return studentResponse;
+    }
+
+    private void sendMessageToKafka(Student savedStudent) {
+        String messageId = UUID.randomUUID().toString();
+        StudentPlacedEvent studentPlacedEvent = new StudentPlacedEvent(savedStudent.getId(), savedStudent.getEmail());
+
+        ProducerRecord<String,Object>record =
+                new ProducerRecord<>("student-added-event-topic",studentPlacedEvent);
+        //add Id in header
+        record.headers().add("messageId", messageId.getBytes(StandardCharsets.UTF_8));
+        kafkaTemplate.send(record);
+        logger.info("Success msg : {}");
+
+        logger.info("Student saved successfully");
+    }
+
+    private Student getSavedStudent(StudentRequest studentRequest, AddressResponse addressResponse) {
+        Student student = new Student();
+        student.setFirstName(studentRequest.getFirstName());
+        student.setLastName(studentRequest.getLastName());
+        student.setEmail(studentRequest.getEmail());
+        student.setPhone(studentRequest.getPhone());
+        student.setAddressId(addressResponse.getAddressId());
+        Student savedStudent = studentRepository.save(student);
+        return savedStudent;
+    }
+
+    private AddressResponse getAddressResponse(StudentRequest studentRequest) {
+        AddressRequest addressRequest = new AddressRequest(studentRequest.getStreet(), studentRequest.getCity());
         logger.info("Calling address service");
         AddressResponse addressResponse;
         try {
@@ -49,40 +111,7 @@ public class StudentServiceImpl implements StudentService {
             // map to your domain exception or return a controlled error
             throw new RuntimeException("Failed to create address", fe);
         }
-
-
-        logger.info("Recieved address response : {}" , addressResponse);
-
-        if (addressResponse == null){
-            throw new RuntimeException("Address service did not return id");
-        }
-
-        Student student = new Student();
-        student.setFirstName(studentRequest.getFirstName());
-        student.setLastName(studentRequest.getLastName());
-        student.setEmail(studentRequest.getEmail());
-        student.setPhone(studentRequest.getPhone());
-        student.setAddressId(addressResponse.getAddressId());
-        Student savedStudent = studentRepository.save(student);
-
-        try{
-            StudentPlacedEvent studentPlacedEvent = new StudentPlacedEvent(savedStudent.getId(),savedStudent.getEmail());
-            kafkaTemplate.send("notification-topic","student saved "+ savedStudent.getFirstName());
-
-            logger.info("Msg send to kafka : {}",studentPlacedEvent.getEmail());
-        }catch (Exception e){
-            logger.error("Msg failed too sent kafka : {}", e);
-        }
-
-
-        logger.info("Student saved successfully");
-
-        StudentResponse studentResponse = new StudentResponse();
-        studentResponse.setStudentId(savedStudent.getId());
-        studentResponse.setFirstName(savedStudent.getFirstName());
-        studentResponse.setAddressId(savedStudent.getAddressId());
-
-        return studentResponse;
+        return addressResponse;
     }
 
     @Override
@@ -92,13 +121,12 @@ public class StudentServiceImpl implements StudentService {
 
         StudentResponse studentResponse = new StudentResponse();
         studentResponse.setFirstName(studentById.getFirstName());
-        studentResponse.setAddressId(studentById.getAddressId());
+        studentResponse.getAddressResponse().setAddressId(studentById.getAddressId());
         studentResponse.setStudentId(studentById.getId());
-        AddressResponse studentAddressById = commonService.getStudentAddressById(studentResponse.getAddressId());
-
-        studentResponse.setCity(studentAddressById.getCity());
-        studentResponse.setStreet(studentAddressById.getStreet());
+        AddressResponse studentAddressById = commonService.getStudentAddressById(studentResponse.getAddressResponse().getAddressId());
+        studentResponse.setAddressResponse(studentAddressById);
         return studentResponse;
     }
+
 
 }
