@@ -13,6 +13,7 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
+      isolation-level: read_committed
       properties:
         max.poll.interval.ms: 10000
 

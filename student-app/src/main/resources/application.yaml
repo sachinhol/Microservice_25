@@ -8,6 +8,17 @@ spring:
       transaction-id-prefix: stud-tx-
       # Reliability ke liye acks: all zaroori hai
       acks: all
+      properties:
+        # Total time to wait before failing the message
+        delivery.timeout.ms: 5000
+        # Time to wait for a single request
+        request.timeout.ms: 2000
+        # Time to wait before reconnecting
+        reconnect.backoff.ms: 1000
+        # Maximum retries (Transactional producer needs at least 1)
+        retries: 1
+        template:
+          default-topic: student-added-event-topic
   application:
     name: student-service
   config:
@@ -15,3 +26,5 @@ spring:
   cloud:
     config:
       uri: http://localhost:8888 # Legacy way (Backup)
+  transaction:
+    default-timeout: 30s

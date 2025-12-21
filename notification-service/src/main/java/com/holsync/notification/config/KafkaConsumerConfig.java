@@ -36,6 +36,8 @@ public class KafkaConsumerConfig {
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         // Value ke liye ErrorHandlingDeserializer best hai taaki agar JSON galat aaye toh app crash na ho
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
+        // 👇👇 YE LINE ADD KARO (ISKE BINA YAML WALA IGNORE HO RAHA HAI) 👇👇
+        config.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
 
         // JSON Specific Settings
         config.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);

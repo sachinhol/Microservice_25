@@ -64,6 +64,11 @@ public class StudentServiceImpl implements StudentService {
 
         sendMessageToKafka(savedStudent);
 
+        // 3. ARTIFICIAL FAILURE (Yahan error phenko)
+        if(false) {
+            throw new RuntimeException("Simulated Transaction Failure!");
+        }
+
         return createStudentResp(addressResponse, savedStudent);
     }
 
@@ -83,7 +88,12 @@ public class StudentServiceImpl implements StudentService {
                 new ProducerRecord<>("student-added-event-topic",studentPlacedEvent);
         //add Id in header
         record.headers().add("messageId", messageId.getBytes(StandardCharsets.UTF_8));
-        kafkaTemplate.send(record);
+        try {
+            Object o = kafkaTemplate.send(record).get();
+            logger.info("Kafka Record : {}", o);
+        } catch (InterruptedException |ExecutionException e) {
+            throw new RuntimeException(e);
+        }
         logger.info("Success msg : {}");
 
         logger.info("Student saved successfully");
