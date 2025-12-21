@@ -1,5 +1,6 @@
 package com.holsync.student.entity;
 
+import com.holsync.student.enums.Status;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,5 +25,8 @@ public class Student {
     private String phone;
     @Column
     private Integer addressId;
+    @Enumerated(EnumType.STRING) // Stores "PENDING", "REGISTERED" in DB
+    @Column(name = "status")
+    private Status status;
 }
 

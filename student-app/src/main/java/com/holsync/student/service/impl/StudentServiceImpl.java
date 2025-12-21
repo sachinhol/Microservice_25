@@ -2,6 +2,8 @@ package com.holsync.student.service.impl;
 
 import com.holsync.student.client.AddressClient;
 import com.holsync.student.entity.Student;
+import com.holsync.student.enums.Status;
+import com.holsync.student.event.StudentEvent;
 import com.holsync.student.event.StudentPlacedEvent;
 import com.holsync.student.exception.AddressNotFoundException;
 import com.holsync.student.exception.AddressServiceException;
@@ -82,10 +84,10 @@ public class StudentServiceImpl implements StudentService {
 
     private void sendMessageToKafka(Student savedStudent) {
         String messageId = UUID.randomUUID().toString();
-        StudentPlacedEvent studentPlacedEvent = new StudentPlacedEvent(savedStudent.getId(), savedStudent.getEmail());
+        StudentEvent studentEvent = new StudentEvent(Long.valueOf(savedStudent.getId()), savedStudent.getFirstName(),savedStudent.getEmail());
 
         ProducerRecord<String,Object>record =
-                new ProducerRecord<>("student-added-event-topic",studentPlacedEvent);
+                new ProducerRecord<>("student-events",studentEvent);
         //add Id in header
         record.headers().add("messageId", messageId.getBytes(StandardCharsets.UTF_8));
         try {
@@ -106,6 +108,7 @@ public class StudentServiceImpl implements StudentService {
         student.setEmail(studentRequest.getEmail());
         student.setPhone(studentRequest.getPhone());
         student.setAddressId(addressResponse.getAddressId());
+        student.setStatus(Status.PENDING);
         Student savedStudent = studentRepository.save(student);
         return savedStudent;
     }
